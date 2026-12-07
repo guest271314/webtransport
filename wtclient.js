@@ -1,6 +1,7 @@
 // node | deno -A | bun wtclient.js
 import certificates from "./cert.json" with { type: "json" };
 const { certHash } = certificates;
+// const { certHash } = (await import("./cert.json", {with: { type: "json" }})).default;
 // const certHash = [0,1,2...];
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
