@@ -5,11 +5,11 @@ const CERT_DIGEST = new Uint8Array(certHash);
 
 if (!Object.hasOwn(globalThis, "WebTransport")) {
   if (navigator.userAgent.startsWith("txiki.js")) {
-    await import("./tjs/tjs-shims.js");
+    await import("./tjs-shims.js");
   }
   const { WebTransport, WebTransportError } = await import(
     navigator.userAgent.startsWith("txiki.js")
-      ? "./tjs/wt-client-bundle-tjs.js"
+      ? "./wt-client-bundle-tjs.js"
       : "./wt-client-bundle.js"
   );
   Object.assign(globalThis, { WebTransport, WebTransportError });
