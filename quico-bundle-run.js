@@ -391,6 +391,13 @@ if (typeof globalThis.process === "undefined") {
   };
 }
 
+      //const dgram = await import("node:dgram");
+      //const dns = await import("node:dns/promises");
+      //const net = await import("node:net");
+//import dgram from "node:dgram";
+//import dns from "node:dns/promises";
+//import net from "node:net";
+
 if (typeof globalThis.setImmediate !== "function") {
   let nextId = 1;
   const tasks = new Map();
@@ -433,12 +440,14 @@ async function resolveBase() {
   const { pathToFileURL } = await import("node:url");
   return pathToFileURL(globalThis.process.argv[1]).href;
 }
-
+//import { pathToFileURL } from "node:url";
 const BASE = await resolveBase();
 
 const { createH3Server } = await import(
   new URL("./quico-bundle.js", BASE).href
 );
+
+// import { createH3Server } from "./quico-bundle-min.js";
 
 async function loadAsset(relativePath, asText = true) {
   const url = new URL(relativePath, BASE);
@@ -458,8 +467,15 @@ async function loadAsset(relativePath, asText = true) {
       : new Uint8Array(await fs.readFile(url));
   }
 }
+//import fs from "node:fs/promises";
+// const key = await loadAsset("./key.pem", true);
+// const cert = await loadAsset("./cert.pem", true);
+// const certDer = await loadAsset("./cert.der", false);
 
+//import certificates from "./cert.json" with { type: "json" };
+//const { cert, key, certHash } = certificates;
 const { cert, key, certHash } = (await import("./cert.json", {with: { type: "json" }})).default;
+// const certHash = await crypto.subtle.digest("SHA-256", certDer);
 const CERT_DIGEST = new Uint8Array(certHash);
 
 // 4. WebTransport over WICG Direct Sockets server
@@ -617,7 +633,7 @@ var wt = new WebTransport("https://127.0.0.1:4433", {
   }],
 });
 await wt.ready.catch((e) => console.log(e));
-
+var ua = navigator.userAgent;
 var encoder = new TextEncoder();
 var decoder = new TextDecoder();
 var o = {
@@ -627,12 +643,14 @@ var o = {
 };
 
 async function writeToStdout(msg) {
-  globalThis?.process?.stdout?.write?.(encoder.encode(\`\${msg}\\r\`)) ||
-    globalThis?.tjs &&
-      await new Blob([encoder.encode(\`\${msg}\\r\`)]).stream().pipeTo(tjs.stdout, {
-        preventClose: true,
-      }) ||
-    console.log(msg);
+  const encoded = encoder.encode(\`\${msg}\\r\`);
+  if (ua.startsWith("txiki.js")) {
+    return await new Blob([encoded]).stream().pipeTo(tjs.stdout, {
+      preventClose: true,
+    });
+  }
+  if (globalThis?.process?.stdout?.write?.(encoded)) return;
+  console.log(msg);
 }
 
 // Handle incoming server-initiated bidirectional streams
@@ -663,7 +681,7 @@ async function writeToStdout(msg) {
     for await (const chunk of readable) {
       o.incomingServerInitiatedUniDirectionalStream = "Push Chunk " +
         decoder.decode(chunk);
-      console.log(\`\${o.incomingServerInitiatedUniDirectionalStream}\`);
+      console.log(o.incomingServerInitiatedUniDirectionalStream);
     }
   }
 })();
@@ -676,8 +694,9 @@ var wt_stream = await wt.createBidirectionalStream().catch(console.log);
 var wt_writer = wt_stream.writable.getWriter();
 await wt_writer.ready;
 
-if (!/node|deno|bun|txiki.js/i.test(navigator.userAgent))
-console?.groupCollapsed?.("wt");
+if (/chrome|firefox/i.test(navigator.userAgent)) {
+  console?.groupCollapsed?.("wt");
+}
 
 wt_stream.readable.pipeTo(
   new WritableStream({
@@ -685,9 +704,9 @@ wt_stream.readable.pipeTo(
       len += value.length;
       o.clientInitiatedBiDirectionalStream = "Recevied " + len + " of " +
         dataLength + " bytes";
-      await writeToStdout(\`\${o.clientInitiatedBiDirectionalStream}\`);
+      await writeToStdout(o.clientInitiatedBiDirectionalStream);
       if (len === dataLength) {
-        await writeToStdout("\\nEcho roundtrip complete\\n");
+        await writeToStdout(\`"Echo roundtrip complete"\`);
         len = 0;
         await wt_writer.close();
         wt.close({ closeCode: 4999, reason: "Done streaming." });
