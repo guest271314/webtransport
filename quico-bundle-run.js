@@ -391,13 +391,6 @@ if (typeof globalThis.process === "undefined") {
   };
 }
 
-      //const dgram = await import("node:dgram");
-      //const dns = await import("node:dns/promises");
-      //const net = await import("node:net");
-//import dgram from "node:dgram";
-//import dns from "node:dns/promises";
-//import net from "node:net";
-
 if (typeof globalThis.setImmediate !== "function") {
   let nextId = 1;
   const tasks = new Map();
@@ -447,8 +440,6 @@ const { createH3Server } = await import(
   new URL("./quico-bundle.js", BASE).href
 );
 
-// import { createH3Server } from "./quico-bundle-min.js";
-
 async function loadAsset(relativePath, asText = true) {
   const url = new URL(relativePath, BASE);
   try {
@@ -467,15 +458,8 @@ async function loadAsset(relativePath, asText = true) {
       : new Uint8Array(await fs.readFile(url));
   }
 }
-//import fs from "node:fs/promises";
-// const key = await loadAsset("./key.pem", true);
-// const cert = await loadAsset("./cert.pem", true);
-// const certDer = await loadAsset("./cert.der", false);
 
-//import certificates from "./cert.json" with { type: "json" };
-//const { cert, key, certHash } = certificates;
 const { cert, key, certHash } = (await import("./cert.json", {with: { type: "json" }})).default;
-// const certHash = await crypto.subtle.digest("SHA-256", certDer);
 const CERT_DIGEST = new Uint8Array(certHash);
 
 // 4. WebTransport over WICG Direct Sockets server
