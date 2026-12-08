@@ -1,4 +1,6 @@
-// node | deno -A | bun wtclient.js
+// WebTransport client runtime agnostic
+// <node | deno -A | bun | tjs run> wtclient.js
+// guest271314 12-7-2026
 const { certHash } =
   (await import("./cert.json", { with: { type: "json" } })).default;
 const CERT_DIGEST = new Uint8Array(certHash);
