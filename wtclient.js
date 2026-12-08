@@ -1,30 +1,46 @@
 // node | deno -A | bun wtclient.js
-import certificates from "./cert.json" with { type: "json" };
-const { certHash } = certificates;
-// const { certHash } = (await import("./cert.json", {with: { type: "json" }})).default;
-// const certHash = [0,1,2...];
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
+const { certHash } =
+  (await import("./cert.json", { with: { type: "json" } })).default;
 const CERT_DIGEST = new Uint8Array(certHash);
 
 if (!Object.hasOwn(globalThis, "WebTransport")) {
-  const { WebTransport, WebTransportError } = await import("./wt-client-bundle.js");
+  if (navigator.userAgent.startsWith("txiki.js")) {
+    await import("./tjs/tjs-shims.js");
+  }
+  const { WebTransport, WebTransportError } = await import(
+    navigator.userAgent.startsWith("txiki.js")
+      ? "./tjs/wt-client-bundle-tjs.js"
+      : "./wt-client-bundle.js"
+  );
   Object.assign(globalThis, { WebTransport, WebTransportError });
 }
 
 var wt = new WebTransport("https://127.0.0.1:4433", {
   serverCertificateHashes: [{
     algorithm: "sha-256",
-    value: new Uint8Array(certHash),
+    value: CERT_DIGEST,
   }],
 });
 await wt.ready.catch((e) => console.log(e));
-
-const o = {
+var ua = navigator.userAgent;
+var encoder = new TextEncoder();
+var decoder = new TextDecoder();
+var o = {
   incomingServerInitiatedBiDirectionalStream: "",
   incomingServerInitiatedUniDirectionalStream: "",
-  clientInitiatedBiDirectionalStream: ""
+  clientInitiatedBiDirectionalStream: "",
 };
+
+async function writeToStdout(msg) {
+  const encoded = encoder.encode(`${msg}\r`);
+  if (ua.startsWith("txiki.js")) {
+    return await new Blob([encoded]).stream().pipeTo(tjs.stdout, {
+      preventClose: true,
+    });
+  }
+  if (globalThis?.process?.stdout?.write?.(encoded)) return;
+  console.log(msg);
+}
 
 // Handle incoming server-initiated bidirectional streams
 (async () => {
@@ -32,13 +48,13 @@ const o = {
   while (true) {
     const { value: stream, done } = await reader.read();
     if (done) break;
-
-    // stream has WHATWG { readable, writable }
-    const textReader = stream.readable.pipeThrough(new TextDecoderStream())
+    const textDecoderStream = stream.readable.pipeThrough(
+      new TextDecoderStream(),
+    )
       .getReader();
-    const { value } = await textReader.read();
-    //console.log("Received:", value);
+    const { value } = await textDecoderStream.read();
     o.incomingServerInitiatedBiDirectionalStream = "Received " + value;
+    console.log(o.incomingServerInitiatedBiDirectionalStream);
     const writer = stream.writable.getWriter();
     await writer.write(encoder.encode("ack from client"));
     await writer.close();
@@ -51,13 +67,15 @@ const o = {
   while (true) {
     const { value: readable, done } = await reader.read();
     if (done) break;
-
     for await (const chunk of readable) {
-      o.incomingServerInitiatedUniDirectionalStream = "Push Chunk " + decoder.decode(chunk);
+      o.incomingServerInitiatedUniDirectionalStream = "Push Chunk " +
+        decoder.decode(chunk);
+      console.log(o.incomingServerInitiatedUniDirectionalStream);
     }
   }
 })();
-var data = new Uint8Array(1024**2*20);
+
+var data = new Uint8Array(1024 ** 2 * 20);
 var dataLength = data.length;
 var len = 0;
 wt.closed.then(console.log).catch(console.error);
@@ -65,29 +83,37 @@ var wt_stream = await wt.createBidirectionalStream().catch(console.log);
 var wt_writer = wt_stream.writable.getWriter();
 await wt_writer.ready;
 
+if (/chrome|firefox/i.test(navigator.userAgent)) {
+  console?.groupCollapsed?.("wt");
+}
+
 wt_stream.readable.pipeTo(
   new WritableStream({
     async write(value) {
-      // console.clear();
       len += value.length;
-      o.clientInitiatedBiDirectionalStream = "Recevied " + len + " of " + dataLength + " bytes";
-      console.log(JSON.stringify(o, null, 2));
+      o.clientInitiatedBiDirectionalStream = "Recevied " + len + " of " +
+        dataLength + " bytes";
+      await writeToStdout(o.clientInitiatedBiDirectionalStream);
       if (len === dataLength) {
-        console.log("Echo roundtrip complete");
+        await writeToStdout(`"Echo roundtrip complete"`);
         len = 0;
         await wt_writer.close();
         wt.close({ closeCode: 4999, reason: "Done streaming." });
+        console.groupEnd("wt");
         await new Promise((r) => setTimeout(r, 1000));
-        process.exit(0);
+        try {
+          globalThis?.process?.exit?.(0) || globalThis?.tjs?.exit?.(0);
+        } catch (e) {
+          console.warn(e);
+        }
       }
     },
     close() {
       console.log("readable close");
     },
     abort(reason) {
-      console.log(reason);
+      console.log({ reason });
     },
   }),
 ).catch(console.log);
 await wt_writer.write(data);
-
