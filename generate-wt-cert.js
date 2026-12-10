@@ -1,6 +1,11 @@
 // Generate self-signed certificate, create/write to cert.json
 // guest271314 11-26-2026
-import { writeFileSync } from "node:fs";
+const ua = globalThis.navigator?.userAgent ?? "";
+const isDeno = ua.startsWith("Deno");
+const isTjs = ua.startsWith("txiki.js");
+const isBun = ua.startsWith("Bun");
+const isNodeJS = ua.startsWith("Node.js");
+const isBrowser = typeof globalThis.document !== "undefined";
 const enc = new TextEncoder();
 
 // Minimal ASN.1 DER helpers
@@ -161,5 +166,20 @@ export async function generateWebTransportCert(
 }
 
 const certs = await generateWebTransportCert();
+const json = JSON.stringify(certs, null, 2);
 
-writeFileSync("cert.json", JSON.stringify(certs, null, 2));
+if (isNodeJS || isBun || isDeno) {
+  (await import("fs")).writeFileSync("cert.json", json);
+}
+
+if (isTjs) {
+  await tjs.writeFile("cert.json", json);
+}
+
+if (isBrowser) {
+  await new Blob([json]).stream().pipeTo(
+    await (await showSaveFilePicker({
+      suggestedName: "cert.json",
+    })).createWritable(),
+  );
+}
