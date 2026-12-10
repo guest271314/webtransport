@@ -4,7 +4,7 @@
 //! deno -A quico-bundle-run.js
 //! bun -b quico-bundle-run.js
 //! tjs run quico-bundle-run.js
-//! chrome <devtools> quico-bundle-run.js
+//! <chrome IWA devtools Direct Sockets API> quico-bundle-run.js
 //! QUICO_DEBUG=1 <runtime> quico-bundle-run.js
 
 const ua = globalThis.navigator?.userAgent ?? "";
