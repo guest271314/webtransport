@@ -24,6 +24,7 @@ var wt = new WebTransport("https://127.0.0.1:4433", {
   }],
 });
 await wt.ready.catch((e) => console.log(e));
+wt.closed.then(console.log).catch(console.error);
 var ua = navigator.userAgent;
 var encoder = new TextEncoder();
 var decoder = new TextDecoder();
@@ -80,7 +81,6 @@ async function writeToStdout(msg) {
 var data = new Uint8Array(1024 ** 2 * 20);
 var dataLength = data.length;
 var len = 0;
-wt.closed.then(console.log).catch(console.error);
 var wt_stream = await wt.createBidirectionalStream().catch(console.log);
 var wt_writer = wt_stream.writable.getWriter();
 await wt_writer.ready;
@@ -97,7 +97,7 @@ wt_stream.readable.pipeTo(
         dataLength + " bytes";
       await writeToStdout(o.clientInitiatedBiDirectionalStream);
       if (len === dataLength) {
-        await writeToStdout(`"Echo roundtrip complete"`);
+        console.log("Echo roundtrip complete");
         len = 0;
         await wt_writer.close();
         wt.close({ closeCode: 4999, reason: "Done streaming." });
