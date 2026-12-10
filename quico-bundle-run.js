@@ -1,4 +1,5 @@
 //! quico-bundle-run.js
+//! https://github.com/colocohen/quico
 //! guest271314 11-24-2026
 //! node quico-bundle-run.js
 //! deno -A quico-bundle-run.js
