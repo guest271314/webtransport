@@ -1,4 +1,5 @@
 // WebTransport client runtime agnostic
+// https://github.com/colocohen/quico
 // <node | deno -A | bun | tjs run> wtclient.js
 // guest271314 12-7-2026
 const { certHash } =
