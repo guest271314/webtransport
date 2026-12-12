@@ -610,7 +610,7 @@ async function startDirectSocketsWebTransport({
   console.log("Waiting for WebTransport client connection...");
   console.log("Connect with:");
   const clientCode = `
-
+globalThis.WT_CLIENT = "WEBTRANSPORT_CLIENT: ";
 var wt = new WebTransport("https://127.0.0.1:4433", {
   serverCertificateHashes: [{
     algorithm: "sha-256",
@@ -618,7 +618,7 @@ var wt = new WebTransport("https://127.0.0.1:4433", {
   }],
 });
 await wt.ready.catch((e) => console.log(e));
-wt.closed.then(console.log).catch(console.error);
+wt.closed.then(({closeCode, reason}) => console.log(\`\${WT_CLIENT}{closeCode:\${closeCode}, reason:'\${reason}'}\`)).catch((e) => console.error(\`\${WT_CLIENT}\${e.message}\`))
 var ua = navigator.userAgent;
 var encoder = new TextEncoder();
 var decoder = new TextDecoder();
@@ -651,7 +651,7 @@ async function writeToStdout(msg) {
       .getReader();
     const { value } = await textDecoderStream.read();
     o.incomingServerInitiatedBiDirectionalStream = "Received " + value;
-    console.log(o.incomingServerInitiatedBiDirectionalStream);
+    console.log(\`\${WT_CLIENT}\${o.incomingServerInitiatedBiDirectionalStream}\`);    
     const writer = stream.writable.getWriter();
     await writer.write(encoder.encode("ack from client"));
     await writer.close();
@@ -667,7 +667,7 @@ async function writeToStdout(msg) {
     for await (const chunk of readable) {
       o.incomingServerInitiatedUniDirectionalStream = "Push Chunk " +
         decoder.decode(chunk);
-      console.log(o.incomingServerInitiatedUniDirectionalStream);
+        console.log(\`\${WT_CLIENT}\${o.incomingServerInitiatedUniDirectionalStream}\`);
     }
   }
 })();
@@ -689,9 +689,9 @@ wt_stream.readable.pipeTo(
       len += value.length;
       o.clientInitiatedBiDirectionalStream = "Recevied " + len + " of " +
         dataLength + " bytes";
-      await writeToStdout(o.clientInitiatedBiDirectionalStream);
+      await writeToStdout(\`\${WT_CLIENT}\${o.clientInitiatedBiDirectionalStream}\`);
       if (len === dataLength) {
-        console.log("Echo roundtrip complete");
+        console.log(\`\${WT_CLIENT}Echo roundtrip complete\`);
         len = 0;
         await wt_writer.close();
         wt.close({ closeCode: 4999, reason: "Done streaming." });
